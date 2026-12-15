@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YBBS MONITOR</title>
+<meta name="description" content="Wasserstand, Durchfluss und Prognosen der Ybbs an drei Messstellen.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ybbs">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d3b3f">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:#fff;--ink:#10211f;--ink2:#4c605d;--line:#d3ddd9;--card:#eef4f1;--band:#0d3b3f;--band2:#b9d6d3;
+  --river:#2a78d6;--prog:#d9600f;--grid:#e3eae7;--btn:#0d3b3f;--btnink:#fff;--warn:#7a4300;--warnbg:#ffeccc}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0c1716;--ink:#eaf3f0;--ink2:#a3b8b3;--line:#2b3f3c;--card:#152624;--band:#0a2c30;--band2:#a8cbc7;
+  --river:#4b93ea;--prog:#e0762e;--grid:#20312e;--btn:#cfe6e2;--btnink:#0c1716;--warn:#ffd796;--warnbg:#3a2a10}}
+*{box-sizing:border-box;min-width:0}
+html{font-size:100%;-webkit-text-size-adjust:100%}
+@supports(-webkit-touch-callout:none){html{font:-apple-system-body}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;overflow-x:clip;font-variant-numeric:tabular-nums}
+.w{max-width:43rem;margin:auto;padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
+h1,h2,p{margin:0}h2{font-size:1.05rem;font-weight:700}
+button,summary{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--prog);outline-offset:2px}
+small,.s{font-size:.82rem;color:var(--ink2)}
+.warn{display:block;margin-top:.5rem;padding:.4rem .6rem;border-radius:.5rem;background:var(--warnbg);color:var(--warn);font-size:.85rem}
+.warn:empty{display:none}
+[hidden]{display:none!important}
+
+header{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}
+header .w{display:flex;align-items:center;gap:.5rem;min-height:4.6rem;padding-top:.7rem;padding-bottom:.8rem}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:.02em;line-height:1.1}
+header p{color:var(--band2);font-size:.9rem;margin-top:.15rem}
+#back{flex:none;width:2.9rem;height:2.9rem;margin-left:-.7rem;border:0;background:none;display:grid;place-items:center}
+
+/* Übersicht: die Ybbs läuft links mit und wird flussab breiter */
+#river{position:relative;padding:1rem 0 0 2.6rem}
+#river>svg{position:absolute;left:0;top:0;width:2.1rem;height:100%;fill:var(--river)}
+.st{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;width:100%;text-align:left;border:0;border-radius:1rem;background:var(--card);padding:.8rem 1rem .85rem;margin-bottom:.75rem;position:relative}
+.st:active{background:var(--line)}
+.st::before{content:"";position:absolute;left:-1.6rem;top:50%;width:.95rem;height:.95rem;margin:-.5rem;border-radius:50%;background:var(--bg);border:.25rem solid var(--ink)}
+.st .n{font-weight:700;font-size:1.05rem}.st .t{text-align:right;align-self:center}
+.big{font-size:2.5rem;font-weight:800;line-height:1.1;letter-spacing:-.02em}.big u{font-size:.42em;font-weight:600;text-decoration:none;letter-spacing:0;margin-left:.25em}
+.st .r{text-align:right;align-self:end;padding-bottom:.25rem}.st .q{font-weight:700;font-size:1.15rem;white-space:nowrap}
+.st .tr{grid-column:1/-1;font-size:.95rem}.st .warn{grid-column:1/-1}
+.ar{display:inline-block;width:1.2em;font-weight:800}
+
+.foot{padding-top:.4rem;padding-bottom:calc(1.5rem + env(safe-area-inset-bottom));display:grid;gap:.45rem}
+.btn{min-height:3rem;border:0;border-radius:.8rem;background:var(--btn);color:var(--btnink);font-weight:700;width:100%}
+.btn:disabled{opacity:.6}
+#status{font-weight:600}
+
+/* Detail */
+#detail section{padding:1.1rem 0;border-bottom:1px solid var(--line)}
+#detail section:last-of-type{border:0}
+.hero{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:stretch}
+.hero .big{font-size:4.2rem}
+#latte{width:6.6rem;height:100%;min-height:9.5rem;display:block}
+#latte text{font-size:11px;fill:var(--ink2)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.8rem}
+.row div{background:var(--card);border-radius:.7rem;padding:.55rem .6rem}
+.row b{display:block;font-size:1.12rem;white-space:nowrap}.row span{display:block;font-size:.82rem;color:var(--ink2)}
+.two{display:grid;grid-template-columns:1fr min-content;gap:1rem}.two .big{font-size:2.2rem}
+.seg{display:flex;background:var(--card);border-radius:.8rem;padding:.2rem;margin-top:.6rem}
+.seg button{flex:1;min-height:2.75rem;border:0;border-radius:.65rem;background:none;font-size:.95rem;padding:0 .2rem}
+.seg [aria-pressed=true]{background:var(--btn);color:var(--btnink);font-weight:700}
+#read{margin-top:.9rem;font-weight:700;min-height:1.5em}#read small{font-weight:400}
+#chart{display:block;width:100%;height:17rem;touch-action:pan-y;user-select:none;-webkit-user-select:none;margin-top:.2rem}
+#chart text{font-size:12px;fill:var(--ink2)}
+.leg{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;margin-top:.4rem;font-size:.85rem}
+.leg svg{width:1.7rem;height:.6rem;margin-right:.4rem}
+label.sw{display:flex;align-items:center;gap:.6rem;min-height:2.75rem;font-size:.95rem}
+label.sw input{width:1.35rem;height:1.35rem;accent-color:var(--prog)}
+summary{min-height:2.75rem;display:flex;align-items:center;font-size:.95rem;text-decoration:underline;text-underline-offset:.2em}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:left;padding:.35rem 0;border-bottom:1px solid var(--grid)}td:nth-child(2),th:nth-child(2){text-align:right;padding-right:1.2rem}
+@media(max-width:23.4rem){.row{gap:.35rem}.row div{padding:.5rem .4rem}.row b{font-size:1rem}.row span{font-size:.76rem}.hero .big{font-size:3.4rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <button id="back" hidden aria-label="Zurück zur Übersicht"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <div><h1 id="titel">YBBS MONITOR</h1><p id="unter">Wasserkraft · Pegelüberwachung</p></div>
+</div></header>
+
+<main class="w">
+  <div id="home"><div id="river"><svg viewBox="0 0 34 300" preserveAspectRatio="none" aria-hidden="true"><path d="M15 0C22 40 9 70 14 110S24 170 13 215 18 270 8 300H30C35 265 24 250 27 215S32 160 23 110 27 40 18 0Z"/></svg><div id="liste"></div></div></div>
+
+  <div id="detail" hidden>
+    <section><div class="hero"><div><h2>Wasserstand</h2><div class="big" id="dW"></div><small id="dWt"></small><span class="warn" id="dWw"></span></div>
+      <svg id="latte" role="img"></svg></div><div class="row" id="dTr"></div></section>
+    <section class="two"><div><h2>Durchfluss</h2><div class="big" id="dQ"></div><div id="dQd"></div><small id="dQt"></small></div>
+      <div><h2>Wassertemperatur</h2><div class="big" id="dT"></div><small id="dTt"></small></div></section>
+    <section><h2>Verlauf und Prognose</h2>
+      <div class="seg" id="sP" role="group" aria-label="Messgröße"></div>
+      <div class="seg" id="sR" role="group" aria-label="Zeitraum"></div>
+      <div id="read" aria-live="off"></div>
+      <svg id="chart" role="img" tabindex="0"></svg>
+      <div class="leg"><span><svg viewBox="0 0 27 10"><path d="M1 5H26" stroke="var(--river)" stroke-width="2.5"/></svg>Messwerte</span><span id="legP"><svg viewBox="0 0 27 10"><path d="M1 5H26" stroke="var(--prog)" stroke-width="2.5" stroke-dasharray="6 4"/></svg>Prognose · Land Niederösterreich</span></div>
+      <label class="sw" id="swP"><input type="checkbox" id="pOn">Prognose im Diagramm zeigen</label>
+      <div id="prog"></div>
+      <details><summary>Werte als Tabelle</summary><table><thead><tr><th>Zeit</th><th id="thV"></th><th>Art</th></tr></thead><tbody id="tab"></tbody></table></details>
+    </section>
+  </div>
+</main>
+
+<footer class="w foot">
+  <button class="btn" id="neu">Daten aktualisieren</button>
+  <p id="status" role="status"></p>
+  <p class="s" id="abfrage"></p>
+  <p class="warn" id="lag"></p>
+  <p class="s">Automatische Aktualisierung alle 5 Minuten, solange die Seite offen ist.</p>
+  <p class="s">Quelle: Land Niederösterreich, Hydrographischer Dienst. Ungeprüfte Rohdaten, ohne Gewähr. Bei Hochwasser gelten die <a href="https://www.noe.gv.at/wasserstand/" style="color:inherit">amtlichen Meldungen</a>.</p>
+</footer>
+
+<script>
+'use strict';
+/* ---------- Daten: Einlesen und Rechnen ---------- */
+const MIN=6e4,STD=36e5;
+const STATIONEN=[
+  {id:'214254',slug:'goestling',name:'Göstling',prog:{Durchfluss:12}},
+  {id:'207654',slug:'opponitz',name:'Opponitz',zusatz:'Mirenau',prog:{Wasserstand:24,Durchfluss:24}},
+  {id:'207688',slug:'greimpersdorf',name:'Greimpersdorf',prog:{Wasserstand:24,Durchfluss:24}}];
+const P={Wasserstand:{u:'cm',eps:.05,minSpan:4},Durchfluss:{u:'m³/s',eps:.005,minSpan:.4},Wassertemperatur:{u:'°C'}};
+
+function wand(s){const m=/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?$/.exec(s.trim());
+  if(!m)return NaN;const t=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+  return new Date(t).getUTCDate()===+m[3]&&+m[4]<24?t:NaN}
+function letzterSonntag(j,mon){const d=new Date(Date.UTC(j,mon+1,0,1));d.setUTCDate(d.getUTCDate()-d.getUTCDay());return d.getTime()}
+function wienOffset(t){const j=new Date(t).getUTCFullYear();return t>=letzterSonntag(j,2)&&t<letzterSonntag(j,9)?2:1}
+// Ortszeit Europe/Vienna; ungültige und doppeldeutige Zeiten der Zeitumstellung werden ausgelassen
+function wienMs(s){const w=wand(s);if(isNaN(w))return NaN;
+  const k=[1,2].filter(o=>wienOffset(w-o*STD)===o);return k.length===1?w-k[0]*STD:NaN}
+// Prognosen: fester UTC-Offset +01:00, wie in der Android-App
+const progMs=s=>wand(s)-STD;
+function zahl(s){s=String(s??'').trim().replace(',','.');return /^-?\d+(\.\d+)?$/.test(s)?+s:NaN}
+
+function liesCsv(text,id,param,einheit,zeit){
+  const leer={punkte:[],von:NaN};if(!text)return leer;
+  const z=text.split(/\r?\n/),meta={};let i=0;
+  for(;i<z.length&&!/^Datum;/.test(z[i]);i++){const [k,v]=z[i].split(';');if(k)meta[k.trim()]=(v||'').trim()}
+  if(i>=z.length||meta.Stationsnummer!==id||meta.Parameter!==param||meta.Einheit!==einheit)return leer;
+  const m=new Map();
+  for(i++;i<z.length;i++){const [d,w]=z[i].split(';');if(!d)continue;const t=zeit(d),v=zahl(w);if(!isNaN(t)&&!isNaN(v))m.set(t,v)}
+  return{punkte:[...m].map(([t,v])=>({t,v})).sort((a,b)=>a.t-b.t),von:zeit(meta.von||'')}}
+
+function wertBei(p,t){let a=0,b=p.length-1;if(b<0||t<p[0].t||t>p[b].t)return null;
+  while(a<b){const m=a+b>>1;p[m].t<t?a=m+1:b=m}
+  if(p[a].t===t)return p[a].v;const x=p[a-1],y=p[a];
+  return y.t-x.t>10*MIN?null:x.v+(y.v-x.v)*(t-x.t)/(y.t-x.t)}
+function trend(p,std,eps){const l=p[p.length-1];if(!l)return null;const r=wertBei(p,l.t-std*STD);if(r===null)return null;
+  const d=l.v-r;return{d,r,pz:r===0?null:d/r*100,dir:d>eps?1:d<-eps?-1:0}}
+
+function aufbereiten(roh){
+  const o={abruf:roh.abruf?Date.parse(roh.abruf):NaN,st:{}};
+  for(const s of STATIONEN){const e=o.st[s.id]={hist:{},prog:{},akt:{}};
+    for(const p of['Wasserstand','Durchfluss']){
+      e.hist[p]=liesCsv(roh.csv?.[`${s.id}_${p}_3Tage.csv`],s.id,p,P[p].u,wienMs).punkte;
+      const h=s.prog[p];e.prog[p]=h?liesCsv(roh.csv?.[`${s.id}_${p}Prognose_${h}Stunden.csv`],s.id,p+'Prognose',P[p].u,progMs):{punkte:[],von:NaN}}
+    for(const p in P){let a=null;
+      for(const k of roh.karte||[])if(String(k.Stationnumber)===s.id&&k.Parameter===p&&k.Unit===P[p].u){
+        const ts=String(k.Timestamp||''),t=/(Z|[+-]\d\d:?\d\d)$/.test(ts)?Date.parse(ts):wienMs(ts),v=zahl(k.Value);if(!isNaN(t)&&!isNaN(v)&&(!a||t>a.t))a={t,v}}
+      const l=e.hist[p]?.at(-1);if(l&&(!a||l.t>a.t))a=l;e.akt[p]=a}}
+  return o}
+// Nur Prognosepunkte nach der letzten Messung; ganz abgelaufene Prognosen gelten als nicht vorhanden
+function aktuelleProgn(e,p,jetzt){const g=e.prog[p],l=e.hist[p].at(-1)?.t??-Infinity;
+  return g.punkte.some(x=>x.t>jetzt)?g.punkte.filter(x=>x.t>l):[]}
+function progWerte(e,p,jetzt){const g=e.prog[p];return[6,12,24].map(h=>({h,p:g.punkte.find(x=>x.t===g.von+h*STD&&x.t>jetzt)})).filter(x=>x.p)}
+
+/* ---------- Anzeige ---------- */
+const $=q=>document.getElementById(q),TZ='Europe/Vienna',NB=String.fromCharCode(160);
+const fU=new Intl.DateTimeFormat('de-AT',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}),fD=new Intl.DateTimeFormat('de-AT',{timeZone:TZ,day:'numeric',month:'numeric'}),
+  fDJ=new Intl.DateTimeFormat('de-AT',{timeZone:TZ,day:'numeric',month:'numeric',year:'numeric'});
+const uhr=t=>fU.format(t),tag=t=>fD.format(t).replace(/\.?$/,'.'),wann=t=>`${tag(t)} ${uhr(t)}${NB}Uhr`;
+const nk=(v,p)=>p==='Wasserstand'?[0,1]:p==='Wassertemperatur'?[1,1]:Math.abs(v)>=100?[0,1]:Math.abs(v)>=10?[1,1]:[1,2];
+const fmt=(v,p)=>{const[a,b]=nk(v,p);return v.toLocaleString('de-AT',{minimumFractionDigits:a,maximumFractionDigits:b})};
+const vz=(d,p,eps)=>{const s=fmt(Math.abs(d),p);return(Math.abs(d)<=eps||!/[1-9]/.test(s)?'±':d>0?'+':'−')+s};
+const RI={1:['↑','Steigend'],'-1':['↓','Fallend'],0:['→','Gleichbleibend']},ALT=60*MIN;
+const alter=ms=>{const m=Math.round(ms/MIN);return m<120?m+' Minuten':m<2880?Math.round(m/60)+' Stunden':Math.round(m/1440)+' Tage'};
+const warnung=a=>!a?'Kein aktueller Messwert vorhanden':Date.now()-a.t>ALT?`Möglicherweise veraltet: Messung ist ${alter(Date.now()-a.t)} alt`:'';
+const gross=(a,p)=>a?`${fmt(a.v,p)}<u>${P[p].u}</u>`:'–';
+const lager={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+let D=null,laedt=false,letzte=0,okZeit=0,wahl={p:'Wasserstand',r:24,prog:true},sc={},ansicht=null;
+try{Object.assign(wahl,JSON.parse(lager.get('ybbs-wahl')||'{}'))}catch{}
+const station=()=>STATIONEN.find(s=>'#'+s.slug===location.hash);
+
+function uebersicht(){
+  $('liste').innerHTML=STATIONEN.map(s=>{const e=D?.st[s.id],w=e?.akt.Wasserstand,q=e?.akt.Durchfluss,t=e&&trend(e.hist.Wasserstand,1,P.Wasserstand.eps);
+    const wr=D?[warnung(w),!q&&w?'Durchfluss fehlt':''].filter(Boolean).join('. '):'';
+    return`<button class="st" data-s="${s.slug}"><span class="n">${s.name}${s.zusatz?` <small>${s.zusatz}</small>`:''}</span><small class="t">${w?uhr(w.t)+' Uhr':''}</small>
+    <span class="big">${gross(w,'Wasserstand')}</span><span class="r"><small>Durchfluss</small><br><span class="q">${q?fmt(q.v,'Durchfluss')+' m³/s':'–'}</span></span>
+    <span class="tr">${t?`<span class="ar">${RI[t.dir][0]}</span>${RI[t.dir][1]} <small>${vz(t.d,'Wasserstand',.05)} cm in 1 Stunde</small>`:`<small>${D?'Trend nicht verfügbar':laedt?'Wird geladen …':'Keine Daten'}</small>`}</span><span class="warn">${wr}</span></button>`}).join('')}
+
+function latte(e){ // Pegellatte: Spanne der letzten 3 Tage mit aktuellem Stand
+  const g=$('latte'),a=e?.akt.Wasserstand,h=(e?.hist.Wasserstand||[]);if(!a||h.length<2){g.innerHTML='';return}
+  const l=h.at(-1).t,v=h.filter(x=>x.t>=l-72*STD).map(x=>x.v),lo=Math.min(...v,a.v),hi=Math.max(...v,a.v);
+  const B=106,H=Math.max(150,g.parentNode.clientHeight||150);let s=1;for(const c of[1,2,5,10,20,50,100])if((hi-lo+2*c)/c<=14){s=c;break}else s=c;
+  const u=Math.floor(lo/s)*s-s,o=Math.ceil(hi/s)*s+s,y=x=>H-4-(x-u)/(o-u)*(H-8);let out=`<rect x="64" y="4" width="22" height="${H-8}" fill="#fff" stroke="var(--ink2)"/>`;
+  for(let x=u,i=0;x<o-1e-9;x+=s,i++)out+=`<rect x="${i%2?75:64}" y="${y(x+s).toFixed(1)}" width="11" height="${(y(x)-y(x+s)).toFixed(1)}" fill="#10211f"/>`;
+  out+=`<rect x="58" y="${y(a.v).toFixed(1)}" width="48" height="${(H-4-y(a.v)).toFixed(1)}" fill="var(--river)" opacity=".5"/><path d="M58 ${y(a.v).toFixed(1)}H106" stroke="var(--river)" stroke-width="3"/>`;
+  const yo=y(hi),yu=Math.max(y(lo),yo+28);out+=`<text x="54" y="${yo+1}" text-anchor="end">Höchst</text><text x="54" y="${yo+14}" text-anchor="end">${fmt(hi,'Wasserstand')} cm</text><text x="54" y="${Math.min(yu,H-16)+1}" text-anchor="end">Tiefst</text><text x="54" y="${Math.min(yu,H-16)+14}" text-anchor="end">${fmt(lo,'Wasserstand')} cm</text>`;
+  g.setAttribute('viewBox',`0 0 ${B} ${H}`);g.setAttribute('aria-label',`Letzte 3 Tage: höchster Wasserstand ${hi} cm, tiefster ${lo} cm`);g.innerHTML=out}
+
+function detail(s){
+  const e=D?.st[s.id],w=e?.akt.Wasserstand,q=e?.akt.Durchfluss,t=e?.akt.Wassertemperatur;
+  $('dW').innerHTML=gross(w,'Wasserstand');$('dWt').textContent=w?'Gemessen '+wann(w.t):'';$('dWw').textContent=D?warnung(w):'';
+  $('dTr').innerHTML=[1,6,24].map(h=>{const r=e&&trend(e.hist.Wasserstand,h,.05);return`<div><span>${h===1?'1 Stunde':h+' Stunden'}</span>${r?`<b>${RI[r.dir][0]} ${vz(r.d,'Wasserstand',.05)} cm</b><span>${RI[r.dir][1]}</span>`:'<b>–</b><span>Nicht verfügbar</span>'}</div>`}).join('');
+  $('dQ').innerHTML=gross(q,'Durchfluss');const r=e&&trend(e.hist.Durchfluss,1,.005);
+  $('dQd').innerHTML=r?`<b>${RI[r.dir][0]} ${vz(r.d,'Durchfluss',.005)} m³/s</b>${r.pz===null?'':` (${(r.pz>0?'+':r.pz<0?'−':'±')+Math.abs(r.pz).toLocaleString('de-AT',{maximumFractionDigits:1})}${NB}%)`}<br><small>in 1 Stunde</small>`:'<small>Änderung: Nicht verfügbar</small>';
+  $('dQt').textContent=q?'Gemessen '+wann(q.t):D?'Kein aktueller Messwert':'';
+  $('dT').innerHTML=gross(t,'Wassertemperatur');$('dTt').textContent=t?'Gemessen '+wann(t.t):D?'Nicht verfügbar':'';
+  latte(e);
+  $('sP').innerHTML=['Wasserstand','Durchfluss'].map(p=>`<button data-p="${p}" aria-pressed="${wahl.p===p}">${p}</button>`).join('');
+  $('sR').innerHTML=[[1,'1 Std.'],[6,'6 Std.'],[24,'24 Std.'],[72,'3 Tage']].map(([h,n])=>`<button data-r="${h}" aria-pressed="${wahl.r===h}">${n}</button>`).join('');
+  diagramm(s,e)}
+
+let punkte=[],zeig=()=>{},sel=-1;
+function diagramm(s,e){
+  const p=wahl.p,u=P[p].u,jetzt=Date.now(),g=$('chart'),hist=e?.hist[p]||[],pr=e?aktuelleProgn(e,p,jetzt):[],von=e?.prog[p].von;
+  const art=p==='Wasserstand'?'Wasserstandsprognose':'Durchflussprognose',pw=e&&pr.length?progWerte(e,p,jetzt):[];
+  $('swP').hidden=!pr.length;$('legP').hidden=!pr.length||!wahl.prog;$('pOn').checked=wahl.prog;$('thV').textContent=u;
+  $('prog').innerHTML=!D?'':!pr.length?`<p class="s" style="padding:.5rem 0">Keine aktuelle ${art} verfügbar</p>`:
+    (pw.length?`<div class="row" style="margin-top:.2rem">${pw.map(x=>`<div><span>+${x.h} Stunden</span><b>${fmt(x.p.v,p)} ${u}</b><span>${tag(x.p.t)} ${uhr(x.p.t)}</span></div>`).join('')}</div>`:'')+`<p class="s" style="margin-top:.5rem">Prognosebeginn ${wann(von)}${pw.length?', darauf beziehen sich die Stundenangaben':''}</p>`;
+  const l=hist.at(-1),a0=l?l.t-wahl.r*STD:0,H=hist.filter(x=>x.t>=a0),F=wahl.prog?pr:[];
+  punkte=[...H.map(x=>({...x,a:'Messwert'})),...F.map(x=>({...x,a:'Prognose'}))];sel=-1;
+  const W=g.clientWidth||340,HH=g.clientHeight||270;g.setAttribute('viewBox',`0 0 ${W} ${HH}`);
+  if(!punkte.length){g.innerHTML=D?`<text x="${W/2}" y="${HH/2}" text-anchor="middle">Keine Messwerte verfügbar</text>`:'';$('read').textContent='';$('tab').innerHTML='';zeig=()=>{};return}
+  const x0=l?a0:punkte[0].t,x1=Math.max(punkte.at(-1).t,x0+10*MIN);
+  let lo=Math.min(...punkte.map(q=>q.v)),hi=Math.max(...punkte.map(q=>q.v));const ms=Math.max(P[p].minSpan,(hi-lo)*1.12);const mi=(lo+hi)/2;lo=mi-ms/2;hi=mi+ms/2;
+  if(p==='Durchfluss'&&lo<0){hi-=lo;lo=0}
+  const roh=(hi-lo)/6,z=10**Math.floor(Math.log10(roh)),st=[1,2,5,10].find(k=>k*z>=roh)*z,tk=[];for(let k=Math.ceil(lo/st);k*st<=hi+1e-9;k++)tk.push(k*st);
+  const dz=Math.max(0,-Math.floor(Math.log10(st)+1e-9)),yl=v=>v.toLocaleString('de-AT',{minimumFractionDigits:dz,maximumFractionDigits:dz});
+  const L=Math.max(...tk.map(v=>yl(v).length))*7.2+10,R=10,T=20,B=36,X=t=>L+(t-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(HH-T-B);
+  let o=`<text x="0" y="11">${u}</text>`;for(const v of tk)o+=`<path d="M${L} ${Y(v).toFixed(1)}H${W-R}" stroke="var(--grid)"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end">${yl(v)}</text>`;
+  // Zeitachse an österreichischer Ortszeit ausgerichtet
+  const sp=(x1-x0)/MIN,max=Math.max(2,Math.floor((W-L-R)/54)),sm=[10,15,30,60,120,180,240,360,720,1440].find(m=>sp/m<=max)||2880;let vt='';
+  for(let t=Math.ceil(x0/(5*MIN))*5*MIN;t<=x1;t+=5*MIN){const lm=((t+wienOffset(t)*STD)/MIN)%1440;if(lm%Math.min(sm,1440))continue;const x=X(t);if(x<L+12||x>W-R-12)continue;
+    const d=tag(t);o+=`<path d="M${x.toFixed(1)} ${HH-B}v5" stroke="var(--ink2)"/><text x="${x.toFixed(1)}" y="${HH-B+18}" text-anchor="middle">${uhr(t)}</text>`+(d!==vt?`<text x="${x.toFixed(1)}" y="${HH-3}" text-anchor="middle" style="font-weight:700">${d}</text>`:'');vt=d}
+  o+=`<path d="M${L} ${HH-B}H${W-R}" stroke="var(--ink2)"/>`;
+  if(F.length&&von>=x0&&von<=x1){const x=X(von),re=x>W*.6;o+=`<path d="M${x.toFixed(1)} ${T}V${HH-B}" stroke="var(--ink2)" stroke-dasharray="2 3"/><text x="${(x+(re?-5:5)).toFixed(1)}" y="${T-6}" text-anchor="${re?'end':'start'}">Prognosebeginn</text>`}
+  const linie=(q,gap,c,dash)=>{let seg=[],out='';const raus=()=>{if(seg.length===1)out+=`<circle cx="${X(seg[0].t).toFixed(1)}" cy="${Y(seg[0].v).toFixed(1)}" r="2.6" fill="${c}"/>`;
+      else if(seg.length)out+=`<path d="M${seg.map(k=>X(k.t).toFixed(1)+' '+Y(k.v).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"${dash?' stroke-dasharray="7 4"':' stroke-linecap="round"'}/>`;seg=[]};
+    for(const k of q){if(seg.length&&k.t-seg.at(-1).t>gap)raus();seg.push(k)}raus();return out};
+  o+=linie(F,15*MIN,'var(--prog)',1)+linie(H,10*MIN,'var(--river)');
+  if(l)o+=`<circle cx="${X(l.t).toFixed(1)}" cy="${Y(l.v).toFixed(1)}" r="4.5" fill="var(--river)" stroke="var(--bg)" stroke-width="2"/>`;
+  g.innerHTML=o+'<g id="kreuz"></g>';g.setAttribute('aria-label',`${p} ${s.name}, Verlauf in ${u}. Pfeiltasten zeigen einzelne Werte.`);
+  zeig=i=>{sel=i;const k=i<0?(punkte.filter(q=>q.a==='Messwert').at(-1)||punkte[0]):punkte[i];
+    $('read').innerHTML=`${fmt(k.v,p)} ${u} <small>${k.a}, ${wann(k.t)}</small>`;
+    $('kreuz').innerHTML=i<0?'':`<path d="M${X(k.t).toFixed(1)} ${T}V${HH-B}" stroke="var(--ink)"/><circle cx="${X(k.t).toFixed(1)}" cy="${Y(k.v).toFixed(1)}" r="5" fill="${k.a==='Prognose'?'var(--prog)':'var(--river)'}" stroke="var(--bg)" stroke-width="2"/>`};
+  zeig.bei=px=>{const t=x0+(px-L)/(W-L-R)*(x1-x0);let b=0;punkte.forEach((k,i)=>{if(Math.abs(k.t-t)<Math.abs(punkte[b].t-t))b=i});zeig(b)};zeig(-1);
+  const schritt=sp<=180?15:sp<=1900?60:180;
+  $('tab').innerHTML=punkte.filter(k=>((k.t+wienOffset(k.t)*STD)/MIN)%schritt===0).map(k=>`<tr><td>${wann(k.t)}</td><td>${fmt(k.v,p)}</td><td>${k.a}</td></tr>`).join('')}
+
+function zeichnen(){
+  const s=station(),neu=s?.slug||'home';
+  if(ansicht!==neu){$('home').hidden=!!s;$('detail').hidden=!s;$('back').hidden=!s;$('titel').textContent=s?s.name:'YBBS MONITOR';
+    $('unter').textContent=s?`Messstelle ${s.id}${s.zusatz?' · '+s.zusatz:''}`:'Wasserkraft · Pegelüberwachung';document.title=s?s.name+' · YBBS MONITOR':'YBBS MONITOR'}
+  s?detail(s):uebersicht();
+  if(ansicht!==neu){ansicht=neu;scrollTo(0,sc[neu]||0)}
+  $('abfrage').textContent=okZeit?`Letzte erfolgreiche Abfrage: ${fDJ.format(okZeit)}, ${uhr(okZeit)} Uhr`+(D&&!isNaN(D.abruf)?`. Beim Land NÖ abgeholt: ${tag(D.abruf)} ${uhr(D.abruf)} Uhr`:''):'';
+  $('lag').textContent=D&&Date.now()-D.abruf>ALT?`Der automatische Abruf läuft gerade verzögert. Neuere Werte stehen eventuell schon auf der Seite des Landes NÖ.`:''}
+
+async function laden(){
+  if(laedt)return;laedt=true;letzte=Date.now();$('neu').disabled=true;$('status').textContent='Daten werden geladen …';
+  const ab=new AbortController(),to=setTimeout(()=>ab.abort(),20000);
+  try{const r=await fetch('daten.json?t='+Math.floor(Date.now()/1000),{cache:'no-store',signal:ab.signal});if(!r.ok)throw Error(r.status);
+    const txt=await r.text(),neu=aufbereiten(JSON.parse(txt));if(isNaN(neu.abruf))throw Error('land');
+    D=neu;okZeit=Date.now();lager.set('ybbs-daten',txt);lager.set('ybbs-zeit',okZeit);
+    const fehlt=STATIONEN.filter(s=>!D.st[s.id].akt.Wasserstand).map(s=>s.name);$('status').textContent=fehlt.length?'Aktualisiert, es fehlen Werte von '+fehlt.join(', '):'Daten erfolgreich aktualisiert'}
+  catch(f){$('status').textContent=f.message==='land'?'Das Land NÖ war beim letzten Abruf nicht erreichbar. Versuche es in ein paar Minuten noch einmal.':D?'Keine Verbindung. Du siehst die zuletzt geladenen Werte.':'Daten konnten nicht geladen werden. Prüfe die Internetverbindung und tippe auf „Daten aktualisieren“.'}
+  clearTimeout(to);laedt=false;$('neu').disabled=false;zeichnen()}
+
+/* ---------- Start ---------- */
+history.scrollRestoration='manual';
+addEventListener('scroll',()=>{if(ansicht)sc[ansicht]=scrollY},{passive:true});
+$('liste').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){sc[b.dataset.s]=0;history.pushState({vonHome:1},'','#'+b.dataset.s);zeichnen()}};
+$('back').onclick=()=>{if(history.state?.vonHome)history.back();else{history.replaceState(null,'',location.pathname+location.search);zeichnen()}};
+addEventListener('popstate',zeichnen);addEventListener('hashchange',zeichnen);
+const merken=()=>{lager.set('ybbs-wahl',JSON.stringify(wahl));zeichnen()};
+$('sP').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b){wahl.p=b.dataset.p;merken()}};
+$('sR').onclick=ev=>{const b=ev.target.closest('[data-r]');if(b){wahl.r=+b.dataset.r;merken()}};
+$('pOn').onchange=ev=>{wahl.prog=ev.target.checked;merken()};$('neu').onclick=laden;
+const c=$('chart'),zeiger=ev=>{if(zeig.bei&&(ev.pointerType==='mouse'||ev.buttons))zeig.bei(ev.clientX-c.getBoundingClientRect().left)};
+c.addEventListener('pointerdown',zeiger);c.addEventListener('pointermove',zeiger);c.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse')zeig(-1)});
+c.onkeydown=ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(!d||!punkte.length)return;ev.preventDefault();const n=sel<0?punkte.findLastIndex(q=>q.a==='Messwert'):sel+d;zeig(Math.max(0,Math.min(punkte.length-1,n)))};
+let bw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==bw){bw=innerWidth;zeichnen()}});
+try{const t=lager.get('ybbs-daten');if(t){D=aufbereiten(JSON.parse(t));okZeit=+lager.get('ybbs-zeit')||0}}catch{D=null}
+laden();zeichnen();
+setInterval(()=>{if(!document.hidden&&Date.now()-letzte>=300000)laden()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-letzte>=60000)laden()});
+</script>
+</body>
+</html>
