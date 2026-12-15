@@ -1,0 +1,123 @@
+# YBBS MONITOR: holt die Pegeldaten vom Land Niederösterreich und stellt sie
+# zusammen mit index.html auf GitHub Pages. Ablageort im Repository:
+#   .github/workflows/daten.yml
+name: Pegeldaten
+
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"   # alle 5 Minuten (GitHub startet oft etwas später)
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pegeldaten
+  cancel-in-progress: false
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pegeldaten holen
+        id: holen
+        shell: python
+        run: |
+          import json, os, shutil, time, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime, timezone
+
+          BASIS = os.environ.get("YBBS_BASIS", "https://www.noe.gv.at/wasserstand/kidata/")
+          KARTE = os.environ.get("YBBS_KARTE", "https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json")
+          STATIONEN = {"214254", "207654", "207688"}
+          FELDER = ("Stationnumber", "Parameter", "Value", "Unit", "Timestamp")
+          DATEIEN = [f"{s}_{p}_3Tage.csv" for s in sorted(STATIONEN)
+                     for p in ("Wasserstand", "Durchfluss")]
+          PROGNOSEN = [
+              "214254_DurchflussPrognose_12Stunden.csv",
+              "207654_WasserstandPrognose_24Stunden.csv",
+              "207654_DurchflussPrognose_24Stunden.csv",
+              "207688_WasserstandPrognose_24Stunden.csv",
+              "207688_DurchflussPrognose_24Stunden.csv",
+          ]
+
+          def hole(url):
+              for versuch in range(3):
+                  try:
+                      req = urllib.request.Request(url, headers={
+                          "User-Agent": "Mozilla/5.0 (YBBS-MONITOR, private Pegelanzeige)",
+                          "Cache-Control": "no-cache"})
+                      with urllib.request.urlopen(req, timeout=20) as r:
+                          roh = r.read()
+                      try:
+                          return roh.decode("utf-8-sig")
+                      except UnicodeDecodeError:
+                          return roh.decode("cp1252")
+                  except Exception as e:
+                      print(f"Versuch {versuch + 1}: {url}: {e}")
+                      time.sleep(2 * (versuch + 1))
+              return None
+
+          csv, fehler = {}, []
+          namen = DATEIEN + PROGNOSEN
+          with ThreadPoolExecutor(4) as pool:
+              texte = list(pool.map(lambda n: hole(BASIS + "stationdata/" + n), namen))
+          for name, text in zip(namen, texte):
+              if text and "Datum;" in text:
+                  csv[name] = text
+              else:
+                  fehler.append(name)
+
+          karte = []
+          try:
+              inhalt = json.loads(hole(KARTE) or "[]")
+              if isinstance(inhalt, dict):
+                  inhalt = next((v for v in inhalt.values() if isinstance(v, list)), [])
+              karte = [{f: e.get(f, "") for f in FELDER} for e in inhalt
+                       if str(e.get("Stationnumber")) in STATIONEN]
+          except Exception as e:
+              print("MapList.json nicht lesbar:", e)
+          if not karte:
+              fehler.append("MapList.json")
+
+          ok = bool(karte) or any(n in csv for n in DATEIEN)
+          shutil.rmtree("_site", ignore_errors=True)
+          os.makedirs("_site")
+          for datei in ("index.html", "icon.png"):
+              if os.path.exists(datei):
+                  shutil.copy(datei, "_site/")
+          with open("_site/daten.json", "w", encoding="utf-8") as f:
+              json.dump({
+                  "abruf": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ok else None,
+                  "karte": karte, "csv": csv, "fehler": fehler,
+              }, f, ensure_ascii=False)
+
+          if fehler:
+              print("::warning::Nicht geladen: " + ", ".join(fehler))
+          print(f"{len(csv)} CSV-Dateien und {len(karte)} aktuelle Werte geladen.")
+          # Ist das Land NÖ gar nicht erreichbar, bleibt die bisherige Seite stehen.
+          zeigen = ok or os.environ.get("GITHUB_EVENT_NAME") != "schedule"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"zeigen={'ja' if zeigen else 'nein'}\n")
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.holen.outputs.zeigen == 'ja'
+        with:
+          path: _site
+          retention-days: 1
+
+      - id: seite
+        uses: actions/deploy-pages@v5
+        if: steps.holen.outputs.zeigen == 'ja'
+
+# Hinweis: GitHub pausiert den Zeitplan nach 60 Tagen ohne Änderung im Repository.
+# Wieder einschalten: Actions > Pegeldaten > Enable workflow.
