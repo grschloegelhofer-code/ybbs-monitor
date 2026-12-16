@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YBBS MONITOR</title>
-<meta name="description" content="Wasserstand, Durchfluss und Prognosen der Ybbs an drei Messstellen.">
+<meta name="description" content="Wasserstand, Durchfluss und Prognosen der Ybbs und der Kleinen Ybbs an vier Messstellen.">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,6 +45,10 @@ header p{color:var(--band2);font-size:.9rem;margin-top:.15rem}
 .st{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;width:100%;text-align:left;border:0;border-radius:1rem;background:var(--card);padding:.8rem 1rem .85rem;margin-bottom:.75rem;position:relative}
 .st:active{background:var(--line)}
 .st::before{content:"";position:absolute;left:-1.6rem;top:50%;width:.95rem;height:.95rem;margin:-.5rem;border-radius:50%;background:var(--bg);border:.25rem solid var(--ink)}
+/* Zubringer: eigener Arm, der flussab in die Ybbs mündet */
+.st.zu{width:calc(100% - .7rem);margin-left:.7rem}
+.st.zu::before{left:-.75rem;width:.75rem;height:.75rem;margin:-.4rem;border-width:.2rem;z-index:1}
+.st.zu::after{content:"";position:absolute;left:-2.3rem;top:50%;width:1.68rem;height:2.6rem;border:solid var(--river);border-width:0 .22rem .22rem 0;border-bottom-right-radius:1.5rem}
 .st .n{font-weight:700;font-size:1.05rem}.st .t{text-align:right;align-self:center}
 .big{font-size:2.5rem;font-weight:800;line-height:1.1;letter-spacing:-.02em}.big u{font-size:.42em;font-weight:600;text-decoration:none;letter-spacing:0;margin-left:.25em}
 .st .r{text-align:right;align-self:end;padding-bottom:.25rem}.st .q{font-weight:700;font-size:1.15rem;white-space:nowrap}
@@ -126,6 +130,7 @@ const MIN=6e4,STD=36e5;
 const STATIONEN=[
   {id:'214254',slug:'goestling',name:'Göstling',prog:{Durchfluss:12}},
   {id:'207654',slug:'opponitz',name:'Opponitz',zusatz:'Mirenau',prog:{Wasserstand:24,Durchfluss:24}},
+  {id:'209130',slug:'ybbsitz',name:'Ybbsitz',zusatz:'Kleine Ybbs',zubringer:true,prog:{Durchfluss:12}},
   {id:'207688',slug:'greimpersdorf',name:'Greimpersdorf',prog:{Wasserstand:24,Durchfluss:24}}];
 const P={Wasserstand:{u:'cm',eps:.05,minSpan:4},Durchfluss:{u:'m³/s',eps:.005,minSpan:.4},Wassertemperatur:{u:'°C'}};
 
@@ -194,7 +199,7 @@ const station=()=>STATIONEN.find(s=>'#'+s.slug===location.hash);
 function uebersicht(){
   $('liste').innerHTML=STATIONEN.map(s=>{const e=D?.st[s.id],w=e?.akt.Wasserstand,q=e?.akt.Durchfluss,t=e&&trend(e.hist.Wasserstand,1,P.Wasserstand.eps);
     const wr=D?[warnung(w),!q&&w?'Durchfluss fehlt':''].filter(Boolean).join('. '):'';
-    return`<button class="st" data-s="${s.slug}"><span class="n">${s.name}${s.zusatz?` <small>${s.zusatz}</small>`:''}</span><small class="t">${w?uhr(w.t)+' Uhr':''}</small>
+    return`<button class="st${s.zubringer?' zu':''}" data-s="${s.slug}"><span class="n">${s.name}${s.zusatz?` <small>${s.zusatz}</small>`:''}</span><small class="t">${w?uhr(w.t)+' Uhr':''}</small>
     <span class="big">${gross(w,'Wasserstand')}</span><span class="r"><small>Durchfluss</small><br><span class="q">${q?fmt(q.v,'Durchfluss')+' m³/s':'–'}</span></span>
     <span class="tr">${t?`<span class="ar">${RI[t.dir][0]}</span>${RI[t.dir][1]} <small>${vz(t.d,'Wasserstand',.05)} cm in 1 Stunde</small>`:`<small>${D?'Trend nicht verfügbar':laedt?'Wird geladen …':'Keine Daten'}</small>`}</span><span class="warn">${wr}</span></button>`}).join('')}
 
