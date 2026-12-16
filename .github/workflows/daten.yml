@@ -34,7 +34,8 @@ jobs:
         run: |
           import json, os, shutil, time, urllib.request
           from concurrent.futures import ThreadPoolExecutor
-          from datetime import datetime, timezone
+          from datetime import datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo
 
           BASIS = os.environ.get("YBBS_BASIS", "https://www.noe.gv.at/wasserstand/kidata/")
           KARTE = os.environ.get("YBBS_KARTE", "https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json")
@@ -78,6 +79,27 @@ jobs:
               else:
                   fehler.append(name)
 
+          # Streikt der Server kurz, bleiben die zuletzt geladenen Dateien stehen.
+          # Messreihen nur, wenn ihr letzter Wert höchstens 3 Stunden alt ist.
+          def frisch(name, text):
+              if "Prognose" in name:
+                  return True
+              letzte = [z for z in text.split("\n") if z[:2] == "20"][-1]
+              t = datetime.strptime(letzte[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("Europe/Vienna"))
+              return datetime.now(timezone.utc) - t < timedelta(hours=3)
+
+          if fehler:
+              try:
+                  besitzer, repo = os.environ["GITHUB_REPOSITORY"].split("/")
+                  alt = os.environ.get("YBBS_ALT", f"https://{besitzer}.github.io/{repo}/daten.json")
+                  vorher = json.loads(hole(alt + f"?t={int(time.time())}") or "{}").get("csv", {})
+                  for name in fehler:
+                      if name in vorher and frisch(name, vorher[name]):
+                          csv[name] = vorher[name]
+                          print("Vorige Fassung behalten:", name)
+              except Exception as e:
+                  print("Vorige Daten nicht lesbar:", e)
+
           karte = []
           try:
               inhalt = json.loads(hole(KARTE) or "[]")
@@ -90,7 +112,7 @@ jobs:
           if not karte:
               fehler.append("MapList.json")
 
-          ok = bool(karte) or any(n in csv for n in DATEIEN)
+          ok = bool(karte) or any(n in csv and n not in fehler for n in DATEIEN)
           shutil.rmtree("_site", ignore_errors=True)
           os.makedirs("_site")
           for datei in ("index.html", "icon.png"):
