@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.seite.outputs.page_url }}
+      url: ${{ steps.seite.outputs.page_url || steps.seite2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -38,7 +38,7 @@ jobs:
 
           BASIS = os.environ.get("YBBS_BASIS", "https://www.noe.gv.at/wasserstand/kidata/")
           KARTE = os.environ.get("YBBS_KARTE", "https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json")
-          STATIONEN = {"214254", "207654", "207688"}
+          STATIONEN = {"214254", "207654", "209130", "207688"}
           FELDER = ("Stationnumber", "Parameter", "Value", "Unit", "Timestamp")
           DATEIEN = [f"{s}_{p}_3Tage.csv" for s in sorted(STATIONEN)
                      for p in ("Wasserstand", "Durchfluss")]
@@ -46,6 +46,7 @@ jobs:
               "214254_DurchflussPrognose_12Stunden.csv",
               "207654_WasserstandPrognose_24Stunden.csv",
               "207654_DurchflussPrognose_24Stunden.csv",
+              "209130_DurchflussPrognose_12Stunden.csv",
               "207688_WasserstandPrognose_24Stunden.csv",
               "207688_DurchflussPrognose_24Stunden.csv",
           ]
@@ -118,6 +119,16 @@ jobs:
       - id: seite
         uses: actions/deploy-pages@v5
         if: steps.holen.outputs.zeigen == 'ja'
+        continue-on-error: true
+
+      # GitHub findet die frisch hochgeladenen Daten manchmal nicht sofort: zweiter Versuch.
+      - name: Kurz warten
+        if: steps.seite.outcome == 'failure'
+        run: sleep 20
+
+      - id: seite2
+        uses: actions/deploy-pages@v5
+        if: steps.seite.outcome == 'failure'
 
 # Hinweis: GitHub pausiert den Zeitplan nach 60 Tagen ohne Änderung im Repository.
 # Wieder einschalten: Actions > Pegeldaten > Enable workflow.
